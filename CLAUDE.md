@@ -4,12 +4,12 @@ This file provides guidance to Claude Code when working with this repository.
 
 ## Project Overview
 
-**LinkCaster** is a Chrome Extension (Manifest V3) that converts image links between hosting services and uploads media to cloud storage. It features a Node.js backend for Google Drive OAuth authentication.
+**LinkCaster** is a Chrome Extension (Manifest V3) that converts image links between hosting services and uploads media to cloud storage. Google Drive OAuth goes through a Node.js backend that lives in a separate repository.
 
 ## Tech Stack
 
 - **Frontend**: Vanilla JavaScript, HTML5, CSS3
-- **Backend**: Node.js + Express (deployed on Railway)
+- **Backend**: Node.js + Express, separate repository (deployed on Railway)
 - **APIs**: Google Drive API, Catbox.moe, vgy.me
 - **Storage**: Chrome Storage API, IndexedDB for folder handles
 
@@ -20,19 +20,16 @@ LinkCaster/
 ├── manifest.json          # Chrome Extension manifest v3
 ├── popup.html             # Main extension UI
 ├── popup.css              # Styling with dark/light themes
-├── popup.js               # Main extension logic
 ├── background.js          # Service worker for OAuth & API calls
 ├── extension_icon.png     # Extension icon
-├── icons/                 # Multi-size icons (16, 48, 128)
-├── js/modules/            # ES6 modules (refactored code)
+├── offscreen.html         # Offscreen document for preview warm-up
+├── js/popup.js            # Main extension logic
+├── js/modules/            # ES6 modules
 │   ├── constants.js       # Centralized constants
 │   ├── storage.js         # Chrome storage utilities
 │   ├── uploadServices.js  # Upload service handlers
 │   └── ...
-├── backend/               # Node.js OAuth server
-│   ├── server.js          # Express server
-│   ├── package.json       # Dependencies
-│   └── .env               # Environment variables (not tracked)
+├── tests/                 # Vitest unit tests
 ├── docs/                  # Documentation
 │   ├── user/              # User guides
 │   └── development/       # Developer docs
@@ -48,13 +45,10 @@ python scripts/build/build.py
 ```
 This creates `build/LinkCaster_Extension.zip` for Chrome Web Store upload.
 
-### Run Backend Locally
+### Run Tests
 ```bash
-cd backend
-npm install
-npm start
+npm test
 ```
-Requires `.env` with `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI`.
 
 ## Architecture Notes
 
@@ -96,17 +90,7 @@ Requires `.env` with `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIREC
 3. Click "Load unpacked" and select project root
 4. Click extension icon to test
 
-## Environment Variables (Backend)
-
-```
-GOOGLE_CLIENT_ID=your-client-id
-GOOGLE_CLIENT_SECRET=your-client-secret
-GOOGLE_REDIRECT_URI=https://your-domain.railway.app/oauth/callback
-PORT=3000
-```
-
 ## Git Workflow
 
 - Main branch: `main`
-- Backend is deployed on Railway (auto-deploys on push)
 - Extension ZIP uploaded manually to Chrome Web Store

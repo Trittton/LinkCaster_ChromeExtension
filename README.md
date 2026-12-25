@@ -1,188 +1,58 @@
 # LinkCaster
 
-**A Chrome Extension for seamless image link conversion and cloud uploads**
+[![CI](https://github.com/Trittton/LinkCaster_ChromeExtension/actions/workflows/ci.yml/badge.svg)](https://github.com/Trittton/LinkCaster_ChromeExtension/actions/workflows/ci.yml)
 
-[![Chrome Extension](https://img.shields.io/badge/Chrome-Extension-blue?logo=googlechrome)](https://chrome.google.com/webstore)
-[![Manifest V3](https://img.shields.io/badge/Manifest-V3-green)](https://developer.chrome.com/docs/extensions/mv3/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+A Chrome extension (Manifest V3, plain JavaScript) for people who share many screenshots, such as testers writing bug reports. A Lightshot link opens a web page, not the image itself. LinkCaster turns such links into direct ones on storage you choose, and uploads new screenshots and screen recordings from a folder on your computer.
 
-LinkCaster transforms how you work with images online. Convert screenshot links from services like Lightshot into permanent, shareable URLs on your preferred cloud storage. Upload images and videos directly to Google Drive, Catbox, or vgy.me with a single click.
+**[Install LinkCaster from the Chrome Web Store](https://chromewebstore.google.com/detail/linkcaster/nlchnoeecffijknoggnffpkffgbccpkn)**
 
-## Key Features
+## What it does
 
-### Link Conversion
-- **Batch Processing** - Convert multiple image links simultaneously
-- **Smart Detection** - Automatically extracts direct image URLs from Lightshot pages
-- **Multiple Destinations** - Upload to Catbox.moe, vgy.me, or Google Drive
-- **Parallel Processing** - Concurrent uploads with intelligent rate limiting
+- Converts a list of Lightshot, iCloud or direct media links in one go
+- Shows recent files from a chosen folder and uploads the selected ones
+- Uploads to Google Drive, Catbox or vgy.me and keeps a history of the links
+- Sends large videos to Google Drive in parts, and retries a part that failed
 
-### Image Uploads
-- **Folder Monitoring** - Auto-detect new screenshots from selected folders
-- **Time Filtering** - Show only files from the last N minutes
-- **Batch Selection** - Upload multiple images with one click
-- **Upload History** - Track all uploads with one-click link copying
+## Details worth a look
 
-### Video Uploads
-- **Google Drive Integration** - Direct video uploads with auto-generated shareable links
-- **Large File Support** - Handles videos up to Google Drive's limits
-- **Progress Tracking** - Real-time upload progress indicators
+**One token refresh for parallel uploads.** Several uploads can find the Google token expired at the same moment. They share a single refresh request, and the lock is released even when the refresh fails. [`tests/tokenRefresh.test.js`](tests/tokenRefresh.test.js) sends messages to the service worker, the way the popup does, with a faked network. Removing the lock, or not releasing it, makes a test fail.
 
-## Tech Stack
+**Files without a type.** On Windows, Chrome reports an empty type for `.mov`, `.mkv` or `.avi` when the system has no registry entry for the extension, so type checks rejected valid videos without a message. [`mimeFallback.js`](js/modules/mimeFallback.js) falls back to the file name, and its tests cover the cases.
 
-| Layer | Technology |
-|-------|------------|
-| **Frontend** | Vanilla JavaScript (ES6 Modules), HTML5, CSS3 |
-| **Extension** | Chrome Manifest V3, Service Workers |
-| **Backend** | Node.js, Express.js |
-| **Cloud APIs** | Google Drive API, Catbox.moe API, vgy.me API |
-| **Storage** | Chrome Storage API, IndexedDB |
-| **Deployment** | Railway (backend) |
+**Folder access that survives a restart.** The browser's handle to the chosen folder is kept in IndexedDB, because Chrome storage cannot hold it.
 
-## Architecture
+## Install from source
 
-```
-LinkCaster/
-├── manifest.json           # Chrome extension manifest (MV3)
-├── background.js           # Service worker for API calls & OAuth
-├── popup.html/css          # Extension popup UI
-├── js/
-│   ├── popup.js            # Main entry point
-│   └── modules/            # ES6 module architecture
-│       ├── convertTab.js       # Link conversion logic
-│       ├── uploadImageTab.js   # Image upload handling
-│       ├── uploadVideoTab.js   # Video upload handling
-│       ├── uploadServices.js   # Cloud service integrations
-│       ├── storage.js          # Chrome storage abstraction
-│       ├── fileMonitoring.js   # File System Access API
-│       └── ...
-└── backend/
-    └── server.js           # OAuth proxy & token refresh
-```
-
-### Design Decisions
-
-- **Manifest V3** - Future-proof architecture using service workers instead of background pages
-- **ES6 Modules** - Clean separation of concerns with explicit imports/exports
-- **IndexedDB for File Handles** - Persist folder access permissions across sessions
-- **Token Refresh Locking** - Prevents race conditions during OAuth token refresh
-- **Exponential Backoff** - Graceful retry logic for failed uploads
-
-## Installation
-
-### From Source
-
-1. Clone the repository
+1. Clone the repository:
    ```bash
-   git clone https://github.com/yourusername/LinkCaster.git
+   git clone https://github.com/Trittton/LinkCaster_ChromeExtension.git
    ```
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and choose the cloned folder.
 
-2. Open Chrome and navigate to `chrome://extensions/`
+Catbox works without an account. vgy.me needs a [user key](https://vgy.me/account/details). Google Drive needs the sign-in described below.
 
-3. Enable **Developer mode** (top right toggle)
+## Google Drive and the backend
 
-4. Click **Load unpacked** and select the `LinkCaster` folder
+The Google client secret cannot be kept in an extension, so a small Node.js service handles the sign-in and refreshes tokens. Its code is in a separate private repository. To use your own service, change `BACKEND_URL` in `background.js`, `BACKEND` in `js/modules/constants.js` and the address in `manifest.json`. [GOOGLE_OAUTH_SETUP.md](docs/user/GOOGLE_OAUTH_SETUP.md) describes the Google side.
 
-5. The extension icon will appear in your browser toolbar
+What leaves your browser:
 
-### Backend Setup (for Google Drive)
-
-1. Navigate to the backend directory
-   ```bash
-   cd backend
-   npm install
-   ```
-
-2. Create a `.env` file with your Google OAuth credentials
-   ```env
-   GOOGLE_CLIENT_ID=your_client_id
-   GOOGLE_CLIENT_SECRET=your_client_secret
-   GOOGLE_REDIRECT_URI=your_redirect_uri
-   ```
-
-3. Start the server
-   ```bash
-   npm start
-   ```
-
-## Usage
-
-### Converting Links
-
-1. Click the LinkCaster icon in your browser toolbar
-2. Paste image links into the text area (one per line or space-separated)
-3. Select your destination service (Catbox, vgy.me, or Google Drive)
-4. Click **Replace Links**
-5. Copy the converted URLs from the output
-
-### Uploading Images
-
-1. Switch to the **Upload Img** tab
-2. Either:
-   - Select a folder to monitor for new screenshots, or
-   - Use the file picker to select images directly
-3. Check the files you want to upload
-4. Click **Upload**
-
-### Supported Link Types
-
-| Service | Example URL |
-|---------|-------------|
-| Lightshot | `https://prnt.sc/abc123` |
-| Direct Images | `https://example.com/image.png` |
-| Direct Videos | `https://example.com/video.mp4` |
-
-## API Configuration
-
-### vgy.me
-1. Create an account at [vgy.me](https://vgy.me)
-2. Get your user key from [Account Details](https://vgy.me/account/details)
-3. Enter the key in LinkCaster settings
-
-### Google Drive
-1. Click **Connect to Google Drive** in the extension
-2. Authorize the application
-3. Files upload to a `LinkCaster` folder in your Drive
+- Files go straight to the storage you choose.
+- Google tokens are stored in the extension. The service receives them during sign-in and for each refresh.
+- If your network blocks an image, the extension can fetch it through the service, which then sees the link and the image.
+- There is no analytics.
 
 ## Development
 
-### Building for Distribution
-
 ```bash
-python scripts/build/build.py
+npm ci
+npm test                          # 23 unit tests
+python scripts/build/build.py     # ZIP for the Chrome Web Store in build/
 ```
 
-This creates a `build/` directory with the packaged extension.
-
-### Project Structure
-
-| Directory | Purpose |
-|-----------|---------|
-| `js/modules/` | Core business logic as ES6 modules |
-| `backend/` | OAuth proxy server for Google Drive |
-| `docs/user/` | End-user documentation |
-| `scripts/build/` | Build automation |
-
-## Privacy
-
-- **No data collection** - All processing happens locally in your browser
-- **No tracking** - No analytics or telemetry
-- **Minimal permissions** - Only requests permissions necessary for functionality
-- **Secure OAuth** - Tokens stored locally, never transmitted to third parties
-
-## Contributing
-
-Contributions are welcome! Please feel free to submit a Pull Request.
-
-1. Fork the repository
-2. Create your feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
+CI runs the tests, a syntax check of every script and the ZIP build. The upload flows against the real services are tested by hand; there are no automated browser tests yet.
 
 ## License
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
-
----
-
-**Built with JavaScript, powered by cloud APIs**
+[MIT](LICENSE)
